@@ -13,6 +13,7 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Serilog;
 using SparkRoseDigital.Infrastructure.Caching;
+using SparkRoseDigital_Template.Common.MessageBroker;
 using SparkRoseDigital_Template.Common.MessageBroker.Middlewares.ErrorLogging;
 using SparkRoseDigital_Template.Common.MessageBroker.Middlewares.Tracing;
 using SparkRoseDigital_Template.Core;
@@ -96,7 +97,7 @@ public class Program
                     {
                         x.UsingAzureServiceBus((ctx, cfg) =>
                         {
-                            cfg.Host(configuration["MessageBroker"]);
+                            cfg.HostWithOptionalEmulator(configuration["MessageBroker"], configuration["MessageBrokerAdministration"]);
 
                             // Use the below line if you are not going with
                             // SetKebabCaseEndpointNameFormatter() in the publishing project (see API project),

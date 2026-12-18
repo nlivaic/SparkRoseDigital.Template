@@ -14,6 +14,7 @@ APPLICATIONINSIGHTS_CONNECTION_STRING=<applicationinsights_connection_string>
 SparkRoseDigital_TemplateDbConnection=Data Source=sparkrosedigital_template.sql;Initial Catalog=SparkRoseDigital_TemplateDb;Encrypt=False
 SparkRoseDigital_TemplateDb_Migrations_Connection=Data Source=host.docker.internal,1433;Initial Catalog=SparkRoseDigital_TemplateDb;Encrypt=False
 MessageBroker=<msg_broker_connection_string>
+MessageBrokerAdministration=<msg_broker_administration_connection_string>
 DbUser=<db_user>
 DbPassword=<db_pw>
 DbAdminPassword=<db_admin_pw>
@@ -35,7 +36,14 @@ if (!($db_user = Read-Host "Database user name [$db_user_default]")) { $db_user 
 $db_pw_default = 'Pa55w0rd_1337'
 if (!($db_pw = Read-Host "Database user password [$db_pw_default]")) { $db_pw = $db_pw_default }
 # Message broker connection string
-$msg_broker_connection_string = Read-Host -Prompt 'Message broker connection string (Azure Service Bus)'
+# Defaults to the local Service Bus emulator from docker-compose. The emulator serves the administration API
+# on a separate port (5300), so it needs a second connection string. Leave it empty for a real Azure Service Bus.
+$msg_broker_administration_connection_string = ""
+if (!($msg_broker_connection_string = Read-Host "Message broker connection string (Azure Service Bus) [if empty then default to local emulator]"))
+{
+    $msg_broker_connection_string = "Endpoint=sb://sparkrosedigital_template.servicebus;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+    $msg_broker_administration_connection_string = "Endpoint=sb://sparkrosedigital_template.servicebus:5300;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+}
 # Azure Application Insights Connection String
 $applicationinsights_connection_string = Read-Host -Prompt 'Application Insights connection string (Azure)'
 # Azure AD Tenant Id
@@ -49,6 +57,7 @@ $keyvault_uri = Read-Host -Prompt 'Development environment Key Vault URI'
 (Get-Content ".env").replace("<db_user>", $db_user) | Set-Content ".env"
 (Get-Content ".env").replace("<db_pw>", $db_pw) | Set-Content ".env"
 (Get-Content ".env").replace("<msg_broker_connection_string>", $msg_broker_connection_string) | Set-Content ".env"
+(Get-Content ".env").replace("<msg_broker_administration_connection_string>", $msg_broker_administration_connection_string) | Set-Content ".env"
 (Get-Content ".env").replace("<applicationinsights_connection_string>", $applicationinsights_connection_string) | Set-Content ".env"
 (Get-Content ".env").replace("<auth_tenant_id>", $auth_tenant_id) | Set-Content ".env"
 (Get-Content ".env").replace("<auth_audience>", $auth_audience) | Set-Content ".env"

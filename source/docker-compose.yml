@@ -19,6 +19,8 @@ services:
     volumes:
       - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
       - ${APPDATA}/ASP.NET/Https:/root/.aspnet/https:ro
+    depends_on:
+      - sparkrosedigital_template.servicebus
     networks:
       - sparkrosedigital_templatenet
   sparkrosedigital_template.sql:
@@ -79,9 +81,26 @@ services:
     env_file: .env
     depends_on:
       - sparkrosedigital_template.sql
+      - sparkrosedigital_template.servicebus
     build:
       context: .
       dockerfile: src/SparkRoseDigital_Template.WorkerServices/Dockerfile
+    networks:
+      - sparkrosedigital_templatenet
+  sparkrosedigital_template.servicebus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    environment:
+      ACCEPT_EULA: Y
+      SQL_SERVER: sparkrosedigital_template.sql
+      MSSQL_SA_PASSWORD: ${DbAdminPassword}
+      SQL_WAIT_INTERVAL: 40    # your SQL container sleeps 30s before it's ready
+    volumes:
+      - ./servicebus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json
+    ports:
+      - "5672:5672"   # AMQP
+      - "5300:5300"   # management / admin client, health at /health
+    depends_on:
+      - sparkrosedigital_template.sql
     networks:
       - sparkrosedigital_templatenet
 networks:
